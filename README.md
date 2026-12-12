@@ -78,3 +78,9 @@ La versione attuale continua a salvare i dati nel browser/dispositivo tramite `l
 
 ### Prima della sincronizzazione cloud
 La scheda ordine contiene campi facoltativi per valori diottrici OD/OS. Questi dati possono essere sensibili. Non caricare backup o dati di prescrizione su un servizio cloud finché non è stata scelta e configurata una soluzione con accessi autenticati, regole di accesso e protezione adeguata. La pubblicazione dei soli file statici rende l'app raggiungibile, ma non aggiunge un archivio cloud sicuro né sincronizzazione.
+
+
+## Prescrizione e indici lente
+- Indice selezionabile separatamente per OD e OS: 1.50, 1.56, 1.60, 1.67, 1.74, 1.76.
+- Pulsante “Copia OD → OS” disponibile per ogni tipologia di lente; copia sfera, cilindro, asse e indice.
+- L’asse è facoltativo per le monofocali. Per progressive, bifocali e Office viene richiesto quando è indicato un cilindro diverso da zero.

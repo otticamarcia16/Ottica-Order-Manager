@@ -58,10 +58,13 @@ function axisOptions(current){
  return opts.join('');
 }
 function eyePrescription(prefix,label,data){
+ const indices=['1.50','1.56','1.60','1.67','1.74','1.76'];
+ const indexOptions='<option value="">— Seleziona —</option>'+indices.map(v=>`<option value="${v}" ${String(data[prefix+'Index']||'')===v?'selected':''}>${v}</option>`).join('');
  return `<div class="prescription-eye"><h4>${label}</h4><div class="prescription-grid">
  <label>Sfera<select data-k="${prefix}Sphere">${powerOptions(-20,20,.25,data[prefix+'Sphere'])}</select></label>
  <label>Cilindro<select data-k="${prefix}Cylinder">${powerOptions(-6,6,.25,data[prefix+'Cylinder'])}</select></label>
  <label>Asse<select data-k="${prefix}Axis">${axisOptions(data[prefix+'Axis'])}</select></label>
+ <label>Indice<select data-k="${prefix}Index">${indexOptions}</select></label>
  </div></div>`;
 }
 function choiceOptions(values,current){
@@ -72,9 +75,10 @@ function choiceOptions(values,current){
 function addLine(data={}){
  const wrap=document.createElement('div');wrap.className='line-item';wrap.dataset.lineId=data.id||uid();
  wrap.innerHTML=`<div class="line-grid"><label>Tipo lente<select data-k="type">${choiceOptions(['Monofocale','Progressiva','Bifocale','Office'],data.type||'')}</select></label><label>Marca / modello<input data-k="model" value="${esc(data.model||'')}"></label><label>Materiale<select data-k="material">${choiceOptions(['Resina','Vetro'],data.material||'')}</select></label><label>Trattamento<select data-k="treatment">${choiceOptions(['Antiriflesso','Luce blu','Non trattata'],data.treatment||'')}</select></label><label>Quantità<input data-k="qty" type="number" min="1" value="${Number(data.qty||1)}"></label><label>Arrivate<input data-k="arrived" type="number" min="0" value="${Number(data.arrived||0)}"></label></div>
- <div class="prescription-block"><div class="prescription-title"><strong>Valori delle lenti</strong><small>Facoltativi · seleziona i valori per ciascun occhio</small></div><div class="prescription-eyes">${eyePrescription('od','Occhio destro (OD)',data)}${eyePrescription('os','Occhio sinistro (OS)',data)}</div><p class="prescription-help">Sfera: da −20,00 a +20,00. Cilindro: da −6,00 a +6,00. Passo 0,25. L'asse è selezionabile da 1° a 180°.</p></div>
+ <div class="prescription-block"><div class="prescription-title"><strong>Valori delle lenti</strong><small>Compila separatamente OD e OS</small></div><div class="prescription-eyes">${eyePrescription('od','Occhio destro (OD)',data)}${eyePrescription('os','Occhio sinistro (OS)',data)}</div><div class="prescription-actions"><button type="button" class="secondary small copy-od-os">Copia OD → OS</button></div><p class="prescription-help">Sfera: da −20,00 a +20,00. Cilindro: da −6,00 a +6,00. Passo 0,25. Asse: da 1° a 180°. Indici disponibili: 1.50, 1.56, 1.60, 1.67, 1.74, 1.76. Per progressive, bifocali e Office, inserisci l'asse quando è presente il cilindro; per le monofocali è facoltativo.</p></div>
  <div class="line-foot"><label>Data arrivo effettiva <input data-k="arrivalActual" type="date" value="${data.arrivalActual||''}"></label><button type="button" class="mini-btn remove-line">Rimuovi riga</button></div><label style="margin-top:10px">Note riga<input data-k="notes" value="${esc(data.notes||'')}"></label>`;
  wrap.querySelector('.remove-line').onclick=()=>{if($('orderLines').children.length>1)wrap.remove();else alert('Un ordine deve contenere almeno una riga.');};
+ wrap.querySelector('.copy-od-os').onclick=()=>{['Sphere','Cylinder','Axis','Index'].forEach(k=>{const from=wrap.querySelector(`[data-k=\"od${k}\"]`),to=wrap.querySelector(`[data-k=\"os${k}\"]`);if(from&&to)to.value=from.value;});};
  $('orderLines').append(wrap);
 }
 function readLines(){return [...$('orderLines').children].map(el=>{const x={id:el.dataset.lineId};el.querySelectorAll('[data-k]').forEach(i=>x[i.dataset.k]=i.type==='number'?Number(i.value):i.value);return x;});}
@@ -98,7 +102,7 @@ function snapshotText(s){
  const lines=(s.lines||[]).map((l,i)=>`Riga ${i+1}: ${l.type||'—'} · ${l.model||'—'} · ${l.material||'—'} · ${l.treatment||'—'} · quantità ${l.qty??1}, arrivate ${l.arrived??0}${l.arrivalActual?', arrivo '+l.arrivalActual:''}`).join('\\n');
  return `Data: ${s.date||'—'}\\nFornitore: ${supplier(s.supplierId).name}\\nRiferimento: ${s.reference||'—'}\\nStato: ${s.status||'—'}\\nNote: ${s.notes||'—'}\\n${lines}`;
 }
-function saveOrder(e){e.preventDefault();const id=$('orderId').value,old=db.orders.find(o=>o.id===id),before=old?orderSnapshot(old):null,o=old||{id:uid(),history:[],refits:[]};Object.assign(o,{date:$('orderDate').value,supplierId:$('orderSupplier').value,reference:$('reference').value.trim(),status:$('orderStatus').value,notes:$('orderNotes').value.trim(),lines:readLines()});if(o.lines.some(l=>l.arrived>l.qty)){alert('Le quantità arrivate non possono superare la quantità ordinata.');return;}if(old)log(o,'Scheda ordine modificata',{before,after:orderSnapshot(o)});else log(o,'Ordine creato',{after:orderSnapshot(o)});if(!old)db.orders.push(o);save();$('orderDialog').close();renderAll();}
+function saveOrder(e){e.preventDefault();const id=$('orderId').value,old=db.orders.find(o=>o.id===id),before=old?orderSnapshot(old):null,o=old||{id:uid(),history:[],refits:[]};Object.assign(o,{date:$('orderDate').value,supplierId:$('orderSupplier').value,reference:$('reference').value.trim(),status:$('orderStatus').value,notes:$('orderNotes').value.trim(),lines:readLines()});if(o.lines.some(l=>l.arrived>l.qty)){alert('Le quantità arrivate non possono superare la quantità ordinata.');return;}if(o.lines.some(l=>l.type!=='Monofocale'&&Number(l.odCylinder||0)!==0&&!l.odAxis||l.type!=='Monofocale'&&Number(l.osCylinder||0)!==0&&!l.osAxis)){alert('Per progressive, bifocali e Office, indica l’asse quando è presente un cilindro diverso da zero.');return;}if(old)log(o,'Scheda ordine modificata',{before,after:orderSnapshot(o)});else log(o,'Ordine creato',{after:orderSnapshot(o)});if(!old)db.orders.push(o);save();$('orderDialog').close();renderAll();}
 function cancelOrder(id){const o=db.orders.find(x=>x.id===id);if(!o||!confirm('Annullare questo ordine? Sarà conservato nello storico, non eliminato.'))return;o.status='Annullato';log(o,'Ordine annullato');save();renderAll();if(selectedSupplier)showSupplier(selectedSupplier);}
 function deleteOrder(id){const o=db.orders.find(x=>x.id===id);if(!o)return;const ok=confirm('ELIMINAZIONE DEFINITIVA\\n\\nVuoi eliminare questo ordine dall’archivio? Questa operazione non può essere annullata. Se vuoi conservarne traccia, usa invece “Annulla ordine”.');if(!ok)return;db.orders=db.orders.filter(x=>x.id!==id);save();renderAll();if(selectedSupplier)showSupplier(selectedSupplier);}
 function openRefit(id){const o=db.orders.find(x=>x.id===id);$('refitOrderId').value=id;$('refitLineId').value=o.lines[0]?.id||'';$('refitReason').value='';$('refitRecognized').value='unknown';$('refitDialog').showModal();}
