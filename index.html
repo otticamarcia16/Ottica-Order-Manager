@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#172554">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Ottica Orders">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <title>Ottica Order Manager</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div><div class="eyebrow">GESTIONE ORDINI</div><h1>Ottica Order Manager</h1></div>
+  <button id="newOrderBtn" class="primary">＋ Nuovo ordine</button>
+</header>
+<nav class="tabs" aria-label="Sezioni">
+  <button class="tab active" data-view="dashboard">Dashboard</button>
+  <button class="tab" data-view="calendar">Calendario</button>
+  <button class="tab" data-view="suppliers">Fornitori</button>
+  <button class="tab" data-view="orders">Tutti gli ordini</button>
+</nav>
+<main>
+  <section id="dashboardView" class="view active">
+    <div class="section-head"><div><h2>Dashboard</h2><p>Panoramica degli ordini e degli arrivi effettivi.</p></div><button id="dashboardNewOrder" class="primary">＋ Nuovo ordine</button></div>
+    <div id="dashboardStats" class="stats-grid"></div>
+    <div class="dashboard-columns">
+      <section class="panel"><div class="panel-title"><h3>Ultimi ordini inseriti</h3><button class="text-btn" data-goto="orders">Vedi tutti →</button></div><div id="dashboardLatest"></div></section>
+      <section class="panel"><h3>Ordini aperti per fornitore</h3><div id="dashboardSuppliers"></div></section>
+    </div>
+    <div class="dashboard-columns lower">
+      <section class="panel"><h3>Situazione ordini aperti</h3><div id="dashboardBreakdown"></div></section>
+      <section class="panel"><h3>Ultimi arrivi effettivi</h3><div id="dashboardArrivals"></div></section>
+    </div>
+  </section>
+  <section id="calendarView" class="view">
+    <div class="section-head">
+      <div><h2>Calendario</h2><p>Consulta gli ordini per data di inserimento o di arrivo.</p></div>
+      <div class="inline-controls">
+        <select id="calendarMode" aria-label="Modalità calendario">
+          <option value="order">Data ordine</option><option value="arrival">Data arrivo effettiva</option>
+        </select>
+        <div class="segmented"><button id="monthMode" class="selected">Mese</button><button id="weekMode">Settimana</button></div>
+      </div>
+    </div>
+    <div class="calendar-toolbar">
+      <button id="prevPeriod" class="icon-btn" aria-label="Periodo precedente">‹</button>
+      <strong id="periodLabel"></strong>
+      <button id="nextPeriod" class="icon-btn" aria-label="Periodo successivo">›</button>
+      <button id="todayBtn" class="subtle">Oggi</button>
+    </div>
+    <div id="calendarGrid" class="calendar-grid"></div>
+    <div class="legend"><span><i class="dot blue"></i> Essilor</span><span><i class="dot teal"></i> Sel Optical</span><span><i class="dot purple"></i> Tokai</span><span>Il colore identifica il fornitore.</span></div>
+    <div class="panel"><h3 id="selectedDateTitle">Ordini del giorno</h3><div id="dayOrders" class="order-list"></div></div>
+  </section>
+
+  <section id="suppliersView" class="view">
+    <div class="section-head"><div><h2>Fornitori</h2><p>Apri una scheda per consultare lo storico e gli ordini in corso.</p></div><button id="addSupplierBtn" class="secondary">＋ Aggiungi fornitore</button></div>
+    <div id="supplierCards" class="supplier-grid"></div>
+    <div id="supplierDetail" class="panel hidden"></div>
+  </section>
+
+  <section id="ordersView" class="view">
+    <div class="section-head"><div><h2>Tutti gli ordini</h2><p>Archivio completo: gli ordini non vengono eliminati automaticamente.</p></div><div class="inline-controls"><button id="exportCsvBtn" class="secondary">Esporta CSV</button><button id="backupBtn" class="secondary">Scarica backup</button><label class="file-btn">Ripristina backup<input id="restoreInput" type="file" accept=".json,application/json"></label></div></div>
+    <div class="filters">
+      <input id="searchInput" type="search" placeholder="Cerca fornitore, modello, riferimento, note…">
+      <select id="supplierFilter"><option value="">Tutti i fornitori</option></select>
+      <select id="statusFilter"><option value="">Tutti gli stati</option><option>Da inviare</option><option>Ordinato (in attesa)</option><option>In lavorazione</option><option>Parzialmente arrivato</option><option>Arrivato / completato</option><option>Rifacimento / problema</option><option>Annullato</option></select>
+      <input id="fromDate" type="date" aria-label="Dal"><input id="toDate" type="date" aria-label="Al">
+    </div>
+    <div id="allOrders" class="order-list"></div>
+  </section>
+</main>
+
+<dialog id="orderDialog">
+  <form id="orderForm" method="dialog">
+    <div class="dialog-head"><div><div class="eyebrow">SCHEDA ORDINE</div><h2 id="orderDialogTitle">Nuovo ordine</h2></div><button type="button" class="icon-btn" id="closeOrderDialog">×</button></div>
+    <input type="hidden" id="orderId">
+    <div class="form-grid">
+      <label>Data ordine<input id="orderDate" type="date" required></label>
+      <label>Fornitore<select id="orderSupplier" required></select></label>
+      <label>Riferimento ordine (facoltativo)<input id="reference" maxlength="100"></label>
+      <label>Stato ordine<select id="orderStatus"><option>Da inviare</option><option>Ordinato (in attesa)</option><option>In lavorazione</option><option>Parzialmente arrivato</option><option>Arrivato / completato</option><option>Rifacimento / problema</option><option>Annullato</option></select></label>
+    </div>
+    <div class="line-head"><h3>Righe / coppie</h3><button type="button" id="addLineBtn" class="secondary small">＋ Aggiungi riga</button></div>
+    <div id="orderLines"></div>
+    <label>Note generali<textarea id="orderNotes" rows="2" placeholder="Note libere, senza dati del cliente…"></textarea></label>
+    <div class="dialog-actions"><button type="button" id="cancelOrderBtn" class="secondary">Annulla</button><button type="submit" class="primary">Salva ordine</button></div>
+  </form>
+</dialog>
+
+<dialog id="historyDialog">
+  <div class="dialog-head"><div><div class="eyebrow">STORICO MODIFICHE</div><h2 id="historyDialogTitle">Cronologia ordine</h2></div><button type="button" class="icon-btn" id="closeHistoryDialog">×</button></div>
+  <div id="historyContent" class="history-list"></div>
+</dialog>
+
+<dialog id="refitDialog">
+  <form id="refitForm" method="dialog">
+    <div class="dialog-head"><h2>Registra rifacimento</h2><button type="button" class="icon-btn" id="closeRefitDialog">×</button></div>
+    <input type="hidden" id="refitOrderId"><input type="hidden" id="refitLineId">
+    <label>Motivo<textarea id="refitReason" required rows="3"></textarea></label>
+    <label>Riconosciuto dal fornitore?<select id="refitRecognized"><option value="unknown">Da verificare</option><option value="yes">Sì</option><option value="no">No</option></select></label>
+    
+    <div class="dialog-actions"><button type="button" id="cancelRefitBtn" class="secondary">Annulla</button><button class="primary" type="submit">Registra rifacimento</button></div>
+  </form>
+</dialog>
+
+<dialog id="supplierDialog">
+  <form id="supplierForm" method="dialog">
+    <div class="dialog-head"><h2>Nuovo fornitore</h2><button type="button" class="icon-btn" id="closeSupplierDialog">×</button></div>
+    <label>Nome fornitore<input id="supplierName" required maxlength="60"></label>
+    <label>Colore identificativo<input id="supplierColor" type="color" value="#64748b"></label>
+    <div class="dialog-actions"><button type="button" id="cancelSupplierBtn" class="secondary">Annulla</button><button class="primary" type="submit">Aggiungi</button></div>
+  </form>
+</dialog>
+<footer><span>Versione iniziale · dati salvati su questo dispositivo</span><span id="saveStatus">Salvataggio automatico attivo</span></footer>
+<script src="app.js"></script>
+</body></html>
