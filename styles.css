@@ -89,3 +89,14 @@ main{max-width:1380px;padding-left:28px;padding-right:28px;margin-top:30px}
 .prescription-actions{display:flex;justify-content:flex-end;margin-top:10px}
 .prescription-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:650px){.prescription-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Elenco delle singole lenti selezionando un giorno del calendario */
+.day-lens-list{display:grid;gap:12px}
+.day-lens-card{border:1px solid var(--line,#e2e8f0);border-left:4px solid var(--supplier-color,#64748b);border-radius:14px;padding:14px;background:var(--surface,#fff);min-width:0}
+.day-lens-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.day-lens-top>div{display:grid;gap:3px}
+.day-lens-model{font-weight:650;font-size:1.02rem}
+.day-lens-details{display:flex;flex-wrap:wrap;gap:7px 16px;margin-top:11px;font-size:.9rem}
+.day-lens-prescription{display:grid;gap:5px;margin-top:10px;padding:10px;border-radius:10px;background:var(--soft,#f8fafc);font-size:.88rem;overflow-wrap:anywhere}
+.day-lens-card .card-actions{margin-top:10px}

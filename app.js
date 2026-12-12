@@ -45,7 +45,44 @@ function renderFilters(){const v=$('supplierFilter').value;$('supplierFilter').i
 function renderOrders(){let list=[...db.orders].sort((a,b)=>b.date.localeCompare(a.date));const q=$('searchInput').value.toLowerCase(),sup=$('supplierFilter').value,st=$('statusFilter').value,from=$('fromDate').value,to=$('toDate').value;list=list.filter(o=>{const hay=[supplier(o.supplierId).name,o.reference,o.notes,orderTitle(o),...o.lines.map(l=>[l.model,l.type,l.material,l.treatment,l.notes].join(' '))].join(' ').toLowerCase();return (!q||hay.includes(q))&&(!sup||o.supplierId===sup)&&(!st||statusOf(o)===st||o.status===st)&&(!from||o.date>=from)&&(!to||o.date<=to);});$('allOrders').innerHTML=list.length?list.map(orderCard).join(''):'<div class="empty">Nessun ordine corrisponde ai filtri.</div>';bindCards($('allOrders'));}
 function renderSuppliers(){ $('supplierCards').innerHTML=db.suppliers.map(s=>{const arr=db.orders.filter(o=>o.supplierId===s.id),open=arr.filter(o=>!['Arrivato / completato','Annullato'].includes(statusOf(o))).length;return `<button class="supplier-card" data-supplier="${s.id}"><strong><i class="supplier-mark" style="background:${s.color}"></i>${esc(s.name)}</strong><small>${arr.length} ordini · ${open} aperti</small></button>`}).join('')||'<div class="empty">Nessun fornitore.</div>';document.querySelectorAll('[data-supplier]').forEach(b=>b.onclick=()=>showSupplier(b.dataset.supplier));}
 function showSupplier(id){selectedSupplier=id;const s=supplier(id),orders=db.orders.filter(o=>o.supplierId===id).sort((a,b)=>b.date.localeCompare(a.date));$('supplierDetail').classList.remove('hidden');$('supplierDetail').innerHTML=`<div class="section-head"><div><h3><i class="supplier-mark" style="background:${s.color}"></i>${esc(s.name)}</h3><p>${orders.length} ordini nello storico</p></div><button class="secondary" id="closeSupplierDetail">Chiudi scheda</button></div><div class="order-list">${orders.length?orders.map(orderCard).join(''):'<div class="empty">Nessun ordine registrato per questo fornitore.</div>'}</div>`;$('closeSupplierDetail').onclick=()=>$('supplierDetail').classList.add('hidden');bindCards($('supplierDetail'));$('supplierDetail').scrollIntoView({behavior:'smooth',block:'start'});}
-function renderCalendar(){const y=calendarDate.getFullYear(),m=calendarDate.getMonth();let start,end,label;if(calendarView==='month'){start=new Date(y,m,1);const offset=(start.getDay()+6)%7;start.setDate(start.getDate()-offset);end=new Date(start);end.setDate(start.getDate()+41);label=new Intl.DateTimeFormat('it-IT',{month:'long',year:'numeric'}).format(calendarDate);}else{start=new Date(calendarDate);const offset=(start.getDay()+6)%7;start.setDate(start.getDate()-offset);end=new Date(start);end.setDate(start.getDate()+6);label=`${start.toLocaleDateString('it-IT')} – ${end.toLocaleDateString('it-IT')}`;}$('periodLabel').textContent=label;let html=['Lun','Mar','Mer','Gio','Ven','Sab','Dom'].map(x=>`<div class="weekday">${x}</div>`).join('');let d=new Date(start);while(d<=end){const key=iso(d),inMonth=d.getMonth()===m,items=[];db.orders.forEach(o=>o.lines.forEach(l=>{if(eventDate(o,l)===key)items.push({o,l});}));html+=`<div class="day ${inMonth?'':'muted'} ${key===selectedDate?'selected':''} ${key===iso(today)?'today':''}" data-day="${key}"><span class="day-number">${d.getDate()}</span>${items.slice(0,3).map(({o,l})=>`<span class="event" style="background:${supplier(o.supplierId).color}">${esc(supplier(o.supplierId).name)} · ${esc(l.model||l.type||'Ordine')}</span>`).join('')}${items.length>3?`<small>+${items.length-3}</small>`:''}</div>`;d.setDate(d.getDate()+1);} $('calendarGrid').innerHTML=html;document.querySelectorAll('[data-day]').forEach(el=>el.onclick=()=>{selectedDate=el.dataset.day;renderCalendar();});$('selectedDateTitle').textContent='Ordini · '+new Date(selectedDate+'T12:00:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});let todays=[];db.orders.forEach(o=>o.lines.forEach(l=>{if(eventDate(o,l)===selectedDate)todays.push(o);}));todays=[...new Map(todays.map(o=>[o.id,o])).values()];$('dayOrders').innerHTML=todays.length?todays.map(orderCard).join(''):'<div class="empty">Nessun ordine in questa data.</div>';bindCards($('dayOrders'));}
+function renderCalendar(){
+ const y=calendarDate.getFullYear(),m=calendarDate.getMonth();let start,end,label;
+ if(calendarView==='month'){
+  start=new Date(y,m,1);const offset=(start.getDay()+6)%7;start.setDate(start.getDate()-offset);
+  end=new Date(start);end.setDate(start.getDate()+41);
+  label=new Intl.DateTimeFormat('it-IT',{month:'long',year:'numeric'}).format(calendarDate);
+ }else{
+  start=new Date(calendarDate);const offset=(start.getDay()+6)%7;start.setDate(start.getDate()-offset);
+  end=new Date(start);end.setDate(start.getDate()+6);
+  label=`${start.toLocaleDateString('it-IT')} – ${end.toLocaleDateString('it-IT')}`;
+ }
+ $('periodLabel').textContent=label;
+ let html=['Lun','Mar','Mer','Gio','Ven','Sab','Dom'].map(x=>`<div class="weekday">${x}</div>`).join('');
+ let d=new Date(start);
+ while(d<=end){
+  const key=iso(d),inMonth=d.getMonth()===m,items=[];
+  db.orders.forEach(o=>o.lines.forEach(l=>{if(eventDate(o,l)===key)items.push({o,l});}));
+  html+=`<div class="day ${inMonth?'':'muted'} ${key===selectedDate?'selected':''} ${key===iso(today)?'today':''}" data-day="${key}"><span class="day-number">${d.getDate()}</span>${items.slice(0,3).map(({o,l})=>`<span class="event" style="background:${supplier(o.supplierId).color}">${esc(supplier(o.supplierId).name)} · ${esc(l.model||l.type||'Ordine')}</span>`).join('')}${items.length>3?`<small>+${items.length-3}</small>`:''}</div>`;
+  d.setDate(d.getDate()+1);
+ }
+ $('calendarGrid').innerHTML=html;
+ document.querySelectorAll('[data-day]').forEach(el=>el.onclick=()=>{selectedDate=el.dataset.day;renderCalendar();});
+ $('selectedDateTitle').textContent='Lenti ordinate · '+new Date(selectedDate+'T12:00:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ const todays=[];
+ db.orders.forEach(o=>o.lines.forEach((l,index)=>{if(eventDate(o,l)===selectedDate)todays.push({o,l,index});}));
+ const eye=(l,p)=>{const vals=[['Sfera',l[p+'Sphere']],['Cilindro',l[p+'Cylinder']],['Asse',l[p+'Axis']?l[p+'Axis']+'°':''],['Indice',l[p+'Index']],['ADD',l[p+'Add']]];return vals.filter(x=>x[1]!==undefined&&x[1]!==null&&String(x[1])!=='').map(x=>`${x[0]} ${esc(x[1])}`).join(' · ')||'—';};
+ $('dayOrders').innerHTML=todays.length?`<div class="day-lens-list">${todays.map(({o,l,index})=>{
+  const sup=supplier(o.supplierId),st=statusOf(o),treatment=[l.treatment,l.treatment==='Fotocromatico'?(l.photoColor==='Altro'?l.photoColorCustom:l.photoColor):''].filter(Boolean).join(' · ');
+  return `<article class="day-lens-card" style="--supplier-color:${sup.color}">
+   <div class="day-lens-top"><div><strong>${esc(sup.name)}</strong><span class="day-lens-model">${esc(l.model||l.type||'Lente senza modello')}</span></div><span class="status ${statusClass(st)}">${esc(st)}</span></div>
+   <div class="day-lens-details"><span><b>Tipo:</b> ${esc(l.type||'—')}</span><span><b>Materiale:</b> ${esc(l.material||'—')}</span><span><b>Trattamento:</b> ${esc(treatment||'—')}</span><span><b>Quantità:</b> ${Number(l.qty||1)}</span><span><b>Arrivate:</b> ${Number(l.arrived||0)}${l.arrivalActual?' · '+new Date(l.arrivalActual+'T12:00:00').toLocaleDateString('it-IT'):''}</span>${l.notes?`<span><b>Note:</b> ${esc(l.notes)}</span>`:''}</div>
+   <div class="day-lens-prescription"><div><b>OD:</b> ${eye(l,'od')}</div><div><b>OS:</b> ${eye(l,'os')}</div></div>
+   ${o.reference?`<div class="meta">Rif. ordine: ${esc(o.reference)}</div>`:''}
+   <div class="card-actions"><button class="mini-btn" data-edit="${o.id}">Apri ordine completo</button></div>
+  </article>`;
+ }).join('')}</div>`:'<div class="empty">Nessuna lente in questa data.</div>';
+ bindCards($('dayOrders'));
+}
 function powerOptions(min,max,step,current){
  const values=[];
  for(let n=min*4;n<=max*4;n++)values.push((n/4).toFixed(2));
