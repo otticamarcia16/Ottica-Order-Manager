@@ -54,7 +54,16 @@
     </div>
     <div id="calendarGrid" class="calendar-grid"></div>
     <div class="legend"><span><i class="dot blue"></i> Essilor</span><span><i class="dot teal"></i> Sel Optical</span><span><i class="dot purple"></i> Tokai</span><span>Il colore identifica il fornitore.</span></div>
-    <div class="panel"><h3 id="selectedDateTitle">Ordini del giorno</h3><div id="dayOrders" class="order-list"></div></div>
+    <div id="dayOrdersModal" class="day-modal hidden" role="dialog" aria-modal="true" aria-labelledby="selectedDateTitle">
+      <div class="day-modal-backdrop" data-close-day-modal></div>
+      <div class="day-modal-content">
+        <div class="day-modal-header">
+          <h3 id="selectedDateTitle">Ordini del giorno</h3>
+          <button type="button" class="icon-btn day-modal-close" data-close-day-modal aria-label="Chiudi">×</button>
+        </div>
+        <div id="dayOrders" class="order-list"></div>
+      </div>
+    </div>
   </section>
 
   <section id="suppliersView" class="view">

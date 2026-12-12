@@ -45,6 +45,17 @@ function renderFilters(){const v=$('supplierFilter').value;$('supplierFilter').i
 function renderOrders(){let list=[...db.orders].sort((a,b)=>b.date.localeCompare(a.date));const q=$('searchInput').value.toLowerCase(),sup=$('supplierFilter').value,st=$('statusFilter').value,from=$('fromDate').value,to=$('toDate').value;list=list.filter(o=>{const hay=[supplier(o.supplierId).name,o.reference,o.notes,orderTitle(o),...o.lines.map(l=>[l.model,l.type,l.material,l.treatment,l.notes].join(' '))].join(' ').toLowerCase();return (!q||hay.includes(q))&&(!sup||o.supplierId===sup)&&(!st||statusOf(o)===st||o.status===st)&&(!from||o.date>=from)&&(!to||o.date<=to);});$('allOrders').innerHTML=list.length?list.map(orderCard).join(''):'<div class="empty">Nessun ordine corrisponde ai filtri.</div>';bindCards($('allOrders'));}
 function renderSuppliers(){ $('supplierCards').innerHTML=db.suppliers.map(s=>{const arr=db.orders.filter(o=>o.supplierId===s.id),open=arr.filter(o=>!['Arrivato / completato','Annullato'].includes(statusOf(o))).length;return `<button class="supplier-card" data-supplier="${s.id}"><strong><i class="supplier-mark" style="background:${s.color}"></i>${esc(s.name)}</strong><small>${arr.length} ordini · ${open} aperti</small></button>`}).join('')||'<div class="empty">Nessun fornitore.</div>';document.querySelectorAll('[data-supplier]').forEach(b=>b.onclick=()=>showSupplier(b.dataset.supplier));}
 function showSupplier(id){selectedSupplier=id;const s=supplier(id),orders=db.orders.filter(o=>o.supplierId===id).sort((a,b)=>b.date.localeCompare(a.date));$('supplierDetail').classList.remove('hidden');$('supplierDetail').innerHTML=`<div class="section-head"><div><h3><i class="supplier-mark" style="background:${s.color}"></i>${esc(s.name)}</h3><p>${orders.length} ordini nello storico</p></div><button class="secondary" id="closeSupplierDetail">Chiudi scheda</button></div><div class="order-list">${orders.length?orders.map(orderCard).join(''):'<div class="empty">Nessun ordine registrato per questo fornitore.</div>'}</div>`;$('closeSupplierDetail').onclick=()=>$('supplierDetail').classList.add('hidden');bindCards($('supplierDetail'));$('supplierDetail').scrollIntoView({behavior:'smooth',block:'start'});}
+function openDayOrdersModal(){
+ const modal=$('dayOrdersModal');
+ if(modal){modal.classList.remove('hidden');document.body.classList.add('modal-open');}
+}
+function closeDayOrdersModal(){
+ const modal=$('dayOrdersModal');
+ if(modal){modal.classList.add('hidden');document.body.classList.remove('modal-open');}
+}
+document.addEventListener('click',e=>{if(e.target.closest('[data-close-day-modal]'))closeDayOrdersModal();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDayOrdersModal();});
+
 function renderCalendar(){
  const y=calendarDate.getFullYear(),m=calendarDate.getMonth();let start,end,label;
  if(calendarView==='month'){
@@ -66,7 +77,7 @@ function renderCalendar(){
   d.setDate(d.getDate()+1);
  }
  $('calendarGrid').innerHTML=html;
- document.querySelectorAll('[data-day]').forEach(el=>el.onclick=()=>{selectedDate=el.dataset.day;renderCalendar();});
+ document.querySelectorAll('[data-day]').forEach(el=>el.onclick=()=>{selectedDate=el.dataset.day;renderCalendar();openDayOrdersModal();});
  $('selectedDateTitle').textContent='Lenti ordinate · '+new Date(selectedDate+'T12:00:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
  const todays=[];
  db.orders.forEach(o=>o.lines.forEach((l,index)=>{if(eventDate(o,l)===selectedDate)todays.push({o,l,index});}));

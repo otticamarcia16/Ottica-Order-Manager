@@ -100,3 +100,14 @@ main{max-width:1380px;padding-left:28px;padding-right:28px;margin-top:30px}
 .day-lens-details{display:flex;flex-wrap:wrap;gap:7px 16px;margin-top:11px;font-size:.9rem}
 .day-lens-prescription{display:grid;gap:5px;margin-top:10px;padding:10px;border-radius:10px;background:var(--soft,#f8fafc);font-size:.88rem;overflow-wrap:anywhere}
 .day-lens-card .card-actions{margin-top:10px}
+
+/* Finestra pop-up degli ordini del giorno */
+.day-modal{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px}
+.day-modal.hidden{display:none}
+.day-modal-backdrop{position:absolute;inset:0;background:rgba(15,23,42,.58)}
+.day-modal-content{position:relative;z-index:1;width:min(760px,100%);max-height:min(88vh,900px);overflow:auto;background:var(--surface,#fff);color:var(--text,#172033);border-radius:18px;padding:18px;box-shadow:0 24px 70px rgba(0,0,0,.28);overscroll-behavior:contain}
+.day-modal-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;position:sticky;top:-18px;padding:12px 0;background:var(--surface,#fff);z-index:2}
+.day-modal-header h3{margin:0;font-size:1.12rem}
+.day-modal-close{font-size:1.6rem;line-height:1;min-width:42px;min-height:42px}
+body.modal-open{overflow:hidden}
+@media(max-width:600px){.day-modal{padding:8px;align-items:flex-end}.day-modal-content{width:100%;max-height:92vh;border-radius:18px 18px 0 0;padding:14px}.day-modal-header{top:-14px}}
